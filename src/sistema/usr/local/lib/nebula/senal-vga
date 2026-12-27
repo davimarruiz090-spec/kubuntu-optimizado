@@ -1,0 +1,30 @@
+#!/usr/bin/python3 -I
+"""Senal del monitor VGA desde el encendido (la usan las reglas 90-nebula-senal-vga.rules).
+El monitor EPI2442 pide 1920x1080 a 173,0 MHz y esta grafica solo llega a 171,4 por VGA: el nucleo descarta esa senal y usa 1600x900, que el
+monitor confunde con 1280x960 (mismos tiempos) y ensena estirada y corrida. Por eso el nucleo recibe la misma ficha del monitor con 170,5 MHz
+(/usr/lib/firmware/edid/nebula-vga.bin), la senal que ya usa el escritorio.
+Este programa es el seguro: lee por el cable la ficha real y, si el monitor es otro, retira la nuestra para que mande la suya.
+Para quitarlo todo: borrar la regla, este archivo y la ficha."""
+import fcntl, glob, os, sys, time
+R = os.environ.get('RAIZ', ''); P = R + '/sys/module/drm/parameters/edid_firmware'; MIA = R + '/usr/lib/firmware/edid/nebula-vga.bin'
+def lee():
+    bus = [b for b in glob.glob(R + '/sys/bus/i2c/devices/i2c-*') if open(b + '/name').read().strip() == 'i915 gmbus vga']
+    for _ in range(5):
+        try:
+            f = os.open(R + '/dev/' + os.path.basename(bus[0]), os.O_RDWR)
+            try:
+                if not R: fcntl.ioctl(f, 0x0706, 0x50); os.write(f, b'\0')
+                b = os.read(f, 128)
+            finally: os.close(f)
+            if b[:8] == bytes.fromhex('00ffffffffffff00') and sum(b) % 256 == 0: return b
+        except (OSError, IndexError): pass
+        time.sleep(.1)
+def pon(f, b):
+    with open(f, 'wb', buffering=0) as h: h.write(b)
+if 'nebula-vga' not in open(P).read(): sys.exit('sin ficha propia puesta')
+real = lee()
+if not real: sys.exit('el monitor no responde; no se toca nada')
+if real[8:18] == open(MIA, 'rb').read()[8:18]: print('es el monitor de siempre'); sys.exit()
+pon(P, b'\0')
+for c in glob.glob(R + '/sys/class/drm/card*-VGA-1/status'): pon(c, b'off'); pon(c, b'detect')
+print('es otro monitor: manda su propia ficha')

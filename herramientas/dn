@@ -1,0 +1,4 @@
+#!/bin/bash
+# corre una orden dentro del ensayo
+N=/tmp/nebula-ensayo/nido; mapfile -d '' -t V < $N/env
+exec systemd-run --user --scope -q -p CPUQuota=100% env -i "${V[@]}" WAYLAND_DISPLAY=wayland-9 QT_QPA_PLATFORM=${QPA:-wayland} "$@"

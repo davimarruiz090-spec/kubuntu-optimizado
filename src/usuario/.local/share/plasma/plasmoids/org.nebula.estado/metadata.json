@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.nebula.estado","Name":"Estado y ajustes rápidos","Description":"Red, energía, Bluetooth, sonido, panel y apagado","Icon":"preferences-system","Category":"System Information","License":"MIT","Version":"2.0","Authors":[{"Name":"Nebula"}]},"X-Plasma-API-Minimum-Version":"6.0"}

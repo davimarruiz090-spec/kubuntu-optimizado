@@ -1,0 +1,3 @@
+// Nébula: las actualizaciones automáticas las lleva nebula-actualizar.timer, que espera a que la PC esté libre.
+// Para volver a lo de fábrica: borra este archivo y ejecuta «sudo systemctl disable --now nebula-actualizar.timer nebula-actualizar.path».
+APT::Periodic::Enable "0";

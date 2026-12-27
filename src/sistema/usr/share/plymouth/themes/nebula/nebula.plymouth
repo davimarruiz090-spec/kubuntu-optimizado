@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Nebula
+Description=Kubuntu en blanco y negro, letra por letra
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/nebula
+ScriptFile=/usr/share/plymouth/themes/nebula/nebula.script

@@ -1,0 +1,2 @@
+function tramos(y,x0,x1,q){ let r=[],ini=-1; for(let x=x0;x<=x1;x++){ const a=workspace.windowAt({x:x+0.5,y:y+0.5},1); const si=!!(a&&a.length&&a[0].dock); if(si&&ini<0)ini=x; if(!si&&ini>=0){r.push(ini+'-'+(x-1));ini=-1} } if(ini>=0)r.push(ini+'-'+x1); return q+' y='+y+': '+(r.join(', ')||'nada') }
+print('NEBULATOQUE\n'+[tramos(1056,600,1320,'abajo'),tramos(1079,600,1320,'abajo'),tramos(1034,600,1320,'abajo'),tramos(0,0,1919,'arriba'),tramos(18,0,1919,'arriba'),tramos(35,0,1919,'arriba')].join('\n'))

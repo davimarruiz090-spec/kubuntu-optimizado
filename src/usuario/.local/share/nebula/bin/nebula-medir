@@ -1,0 +1,13 @@
+#!/bin/bash
+# Mide lo que gasta el escritorio: memoria propia (PSS) y procesador, durante N segundos.
+seg=${1:-20}
+nombres=(plasmashell kwin_wayland)
+declare -A a
+hz=$(getconf CLK_TCK)
+for n in "${nombres[@]}"; do for p in $(pgrep -u "$USER" -x "$n"); do a[$p]=$(awk '{print $14+$15}' /proc/$p/stat); done; done
+sleep "$seg"
+for n in "${nombres[@]}"; do for p in $(pgrep -u "$USER" -x "$n"); do
+  b=$(awk '{print $14+$15}' /proc/$p/stat); mem=$(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null)
+  awk -v n="$n" -v p="$p" -v d="$((b-${a[$p]:-0}))" -v h="$hz" -v s="$seg" -v m="${mem:-0}" 'BEGIN{printf "%-14s %-7s %6.1f MB  %5.2f %% de un nucleo\n",n,p,m/1024,d*100/h/s}'
+done; done
+free -m | awk '/^Mem/{print "memoria usada total: "$3" MB, disponible: "$7" MB"}'

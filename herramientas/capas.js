@@ -1,0 +1,2 @@
+const r=[]; for (const w of workspace.stackingOrder) { const g=w.frameGeometry, b=w.bufferGeometry, i=w.inputGeometry; r.push([w.resourceClass, w.caption.slice(0,6), 'capa '+w.layer, 'dock '+w.dock, 'oculta '+w.hidden, 'min '+w.minimized, 'max '+(w.maximizeMode??''), 'pantcompleta '+w.fullScreen, 'marco '+[g.x,g.y,g.width,g.height].map(Math.round).join(','), 'entrada '+(i?[i.x,i.y,i.width,i.height].map(Math.round).join(','):'?')].join(' | ')) }
+print('NEBULACAPAS\n'+r.join('\n')); 

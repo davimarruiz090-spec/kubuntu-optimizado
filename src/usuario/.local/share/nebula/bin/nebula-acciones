@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""nebula-acciones APP.desktop : acciones del programa en JSON ([nombre, icono, orden]), para el clic derecho del dock"""
+import json, os, re, sys
+ap = re.sub(r'^applications:', '', sys.argv[1]); H = os.path.expanduser('~/.local/share')
+L = [H] + os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') + ['/var/lib/snapd/desktop', '/var/lib/flatpak/exports/share']
+if ap.startswith('preferred://browser'): ap = 'firefox_firefox.desktop'
+f = ap if ap.startswith('/') else next((p for d in L for p in (d + '/applications/' + ap, d + '/applications/' + ap.replace('-', '/', 1)) if os.path.exists(p)), None); r = []
+if f:
+    s = {}; k = None
+    for l in open(f, errors='replace'):
+        l = l.strip()
+        if l.startswith('['): k = l.strip('[]'); s[k] = {}
+        elif '=' in l and k: a, b = l.split('=', 1); s[k].setdefault(a.strip(), b.strip())
+    for a in filter(None, s.get('Desktop Entry', {}).get('Actions', '').split(';')):
+        d = s.get('Desktop Action ' + a)
+        if d and d.get('Exec'): r.append([d.get('Name[es]') or d.get('Name', a), d.get('Icon', ''), re.sub(r'\s*%[a-zA-Z]', '', d['Exec'])])
+print(json.dumps(r[:8], ensure_ascii=False))

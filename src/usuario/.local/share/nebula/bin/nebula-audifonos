@@ -1,0 +1,10 @@
+#!/bin/bash
+# Arreglo para los audífonos Bluetooth con micrófono. WirePlumber les pone delante una salida intermedia que no avisa cuando cambia el
+# volumen: KDE se queda con el dato viejo y las teclas solo mueven un paso. Aquí se usa su misma pieza, sin esa salida (el micrófono no cambia).
+# Se rehace en cada arranque a partir de la pieza instalada; si algún día cambia y no encaja, se quita sola y queda la original.
+ORI=/usr/share/wireplumber/scripts/monitors/bluez.lua; D="${XDG_DATA_HOME:-$HOME/.local/share}/wireplumber/scripts/monitors"; MIO="$D/bluez.lua"
+quitar() { rm -f "$MIO"; echo "sin arreglo: $1"; exit 0; }
+[ -r "$ORI" ] || quitar "no está la pieza original"
+[ -e "$HOME/.config/nebula-sin-arreglo-audifonos" ] && quitar "desactivado a mano"
+[ "$(grep -c '^  if sink_loopback == nil then$' "$ORI")" = 1 ] || quitar "la pieza cambió"
+mkdir -p "$D" && sed 's/^  if sink_loopback == nil then$/  if false and sink_loopback == nil then      -- Nébula: sin salida intermedia (no avisa del volumen)/' "$ORI" > "$MIO.tmp" && mv "$MIO.tmp" "$MIO" && echo "arreglo puesto"

@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""nebula-precarga: al iniciar sesión lee, sin prisa, los archivos de las apps de la persona para tenerlos ya abiertos en la memoria.
+El sistema corre comprimido desde la USB: abrirlos por primera vez le cuesta al procesador 22,8 s por GB; desde la memoria, 0,3.
+Lista: una línea por archivo, «ruta <tab> tamaño <tab> trozos de 4 KB (desde-hasta,...)». Se rehace con taller/herramientas/aprende.py."""
+import os
+LISTA = os.path.expanduser('~/.local/share/nebula/precarga.lista'); RESERVA = 2500 << 20      # deja siempre libres 2,5 GB
+libre = lambda: int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]) << 10
+buf = memoryview(bytearray(1 << 20)); leido = 0
+for l in open(LISTA):
+    ruta, tam, trozos = l.rstrip('\n').split('\t')
+    if libre() < RESERVA: break
+    try: f = os.open(ruta, os.O_RDONLY)
+    except OSError: continue                                   # el programa se actualizó o se quitó
+    n = os.fstat(f).st_size
+    if n == int(tam): partes = [[int(x) * 4096 for x in t.split('-')] for t in trozos.split(',')]
+    else: partes = [[0, n]] if n < 8 << 20 or ruta.startswith('/snap/') else []      # versión nueva: entero, si no es enorme
+    for a, b in partes:
+        while a < b and (k := os.preadv(f, [buf[:min(1 << 20, b - a)]], a)) > 0: a += k; leido += k
+    os.close(f)
+print('en memoria: %.0f MB' % (leido / 1e6))

@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.nebula.dock","Name":"Dock con música","Description":"Programas fijados y abiertos, y lo que suena","Icon":"multimedia-player","Category":"Multimedia","License":"MIT","Version":"2.0","Authors":[{"Name":"Nebula"}]},"X-Plasma-API-Minimum-Version":"6.0"}

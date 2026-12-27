@@ -1,0 +1,21 @@
+singleton Tema Tema.qml
+singleton Clima Clima.qml
+singleton Estado Estado.qml
+Aro Aro.qml
+Azulejo Azulejo.qml
+Boton Boton.qml
+Concha Concha.qml
+Deslizador Deslizador.qml
+Ficha Ficha.qml
+Flotante Flotante.qml
+Fuente Fuente.qml
+Icono Icono.qml
+IconoClima IconoClima.qml
+Interruptor Interruptor.qml
+Kanji Kanji.qml
+Ondas Ondas.qml
+Orden Orden.qml
+Portadilla Portadilla.qml
+Segmentos Segmentos.qml
+Tarjeta Tarjeta.qml
+Texto Texto.qml

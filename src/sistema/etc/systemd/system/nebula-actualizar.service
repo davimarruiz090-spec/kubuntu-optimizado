@@ -1,0 +1,16 @@
+[Unit]
+Description=Nébula: actualizaciones automáticas
+Documentation=file:/usr/local/lib/nebula/actualizar.py
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/nebula/actualizar.py
+# solo usa lo que sobra de la PC
+Nice=19
+CPUWeight=idle
+IOWeight=1
+IOSchedulingClass=idle
+# si se apaga a mitad, espera a que termine el paquete en curso
+KillMode=mixed
+TimeoutStopSec=15min
+TimeoutStartSec=4h

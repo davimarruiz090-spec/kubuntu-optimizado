@@ -1,0 +1,14 @@
+# Repositorio de Ubuntu 26.04. Una línea por paquete.
+flatpak
+fonts-inter
+fonts-jetbrains-mono
+fonts-material-design-icons-iconfont
+fonts-noto-cjk
+i965-va-driver
+papirus-icon-theme
+plasma-discover-backend-flatpak
+python3-dbus
+python3-numpy
+python3-pil
+rsync
+systemd-zram-generator

@@ -1,0 +1,55 @@
+#!/bin/bash
+# Barra curva y dock.
+#   nebula-caparazon montar                     arma todo y quita la barra anterior
+#   nebula-caparazon colocar BARRA DOCK         arriba|abajo   arriba|abajo|izquierda|derecha
+#   nebula-caparazon modo dinamico|fijo         el dock se esconde al taparlo una ventana, o no
+#   nebula-caparazon modobarra fijo|dinamico    lo mismo para la barra larga (normalmente siempre a la vista)
+#   nebula-caparazon ancho video|completo       barra con curvas (88 %) o de lado a lado
+js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
+conf() { kreadconfig6 --file nebula.conf --group caparazon --key "$1" --default "$2" 2>/dev/null; }
+# escribe un ajuste sin tocar el resto del archivo (KConfig estropearía la copia del clima)
+poner() { python3 - "$1" "$2" <<'P'
+import os, re, sys
+f = os.path.join(os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config'), 'nebula.conf'); k, v = sys.argv[1:]
+l = open(f).read().split('\n') if os.path.exists(f) else []
+if '[caparazon]' not in l: l += ['[caparazon]']
+i = l.index('[caparazon]'); j = next((n for n in range(i + 1, len(l)) if l[n].startswith('[')), len(l))
+for n in range(i + 1, j):
+    if l[n].startswith(k + '='): l[n] = f'{k}={v}'; break
+else: l.insert(i + 1, f'{k}={v}')
+open(f + '.tmp', 'w').write('\n'.join(l)); os.replace(f + '.tmp', f)
+P
+}
+lado() { case $1 in arriba) echo top ;; izquierda) echo left ;; derecha) echo right ;; *) echo bottom ;; esac; }
+COMUN="function cual(t) { var r = null; panels().forEach(function (p) { if (p.widgets(t).length) r = p }); return r }
+var barra = cual('org.nebula.inicio'), dock = cual('org.nebula.dock');
+function largo(p, modo) { var g = screenGeometry(p.screen >= 0 ? p.screen : 0), l = modo === 'completo' ? g.width : Math.round(g.width * 0.88); p.lengthMode = 'custom'; p.maximumLength = l; p.minimumLength = l; p.length = l; p.alignment = 'center'; p.offset = 0 }"
+case "$1" in
+montar)
+    for x in "modoBarra fijo" "vivo true" "ondas true"; do kreadconfig6 --file nebula.conf --group caparazon --key "${x% *}" 2>/dev/null | grep -q . || poner "${x% *}" "${x#* }"; done    # un ajuste que falte en el archivo haría que Qt vaciara los siguientes
+    LB=$(lado "$(conf barra arriba)"); LD=$(lado "$(conf dock abajo)"); [ "$(conf modoDock dinamico)" = fijo ] && HD=none || HD=dodgewindows; [ "$(conf modoBarra fijo)" = dinamico ] && HB=dodgewindows || HB=none
+    plasma-apply-desktoptheme Nebula2 >/dev/null
+    js "$COMUN
+    var viejos = panels();
+    var b = new Panel; b.location = '$LB'; b.height = 36; b.floating = false; b.hiding = '$HB'; b.opacity = 'translucent'; largo(b, '$(conf anchoBarra video)');
+    ['org.nebula.inicio', 'org.nebula.escritorios', 'org.kde.plasma.panelspacer', 'org.nebula.hora', 'org.kde.plasma.panelspacer', 'org.nebula.anillos'].forEach(function (t) { b.addWidget(t) });
+    var s = b.addWidget('org.kde.plasma.systemtray'); s.currentConfigGroup = ['General']; var todos = ['org.kde.kdeconnect', 'org.kde.kupapplet', 'org.kde.plasma.vault', 'org.kde.kscreen', 'org.kde.plasma.battery', 'org.kde.plasma.bluetooth', 'org.kde.plasma.brightness', 'org.kde.plasma.cameraindicator', 'org.kde.plasma.clipboard', 'org.kde.plasma.devicenotifier', 'org.kde.plasma.keyboardindicator', 'org.kde.plasma.keyboardlayout', 'org.kde.plasma.manage-inputmethod', 'org.kde.plasma.mediacontroller', 'org.kde.plasma.networkmanagement', 'org.kde.plasma.notifications', 'org.kde.plasma.printmanager', 'org.kde.plasma.volume', 'org.kde.plasma.weather'];
+    var fuera = ['org.kde.kupapplet', 'org.kde.plasma.vault', 'org.kde.plasma.battery', 'org.kde.plasma.brightness', 'org.kde.plasma.manage-inputmethod', 'org.kde.plasma.mediacontroller', 'org.kde.plasma.volume', 'org.kde.plasma.weather'];   // repetido o sin uso en esta PC (el de volumen, además, deja los micrófonos abiertos al recrearse)
+    s.writeConfig('knownItems', todos); s.writeConfig('extraItems', todos.filter(function (x) { return fuera.indexOf(x) < 0 })); s.writeConfig('hiddenItems', ['org.kde.plasma.networkmanagement', 'org.kde.plasma.bluetooth']); s.reloadConfig();
+    b.addWidget('org.nebula.estado');
+    var d = new Panel; d.location = '$LD'; d.height = 46; d.floating = false; d.opacity = 'translucent'; d.lengthMode = 'fit'; d.alignment = 'center'; d.offset = 0; d.hiding = '$HD';
+    d.addWidget('org.nebula.dock');
+    viejos.forEach(function (v) { v.remove() });
+    print(panels().length + ' barras')"
+    # el dock se desliza a una velocidad que se nota (los tiempos de KDE van a la mitad)
+    kwriteconfig6 --file kwinrc --group Effect-slidingpopups --key SlideInTime 520; kwriteconfig6 --file kwinrc --group Effect-slidingpopups --key SlideOutTime 440; qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect slidingpopups
+    "$0" fondo ;;
+fondo)     # pone el fondo vivo con la imagen que ya estaba
+    I=$(python3 -c "import json,os; print(json.load(open((os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')) + '/nebula-ambiente.json')).get('imagen',''))" 2>/dev/null)
+    [ -n "$I" ] && js "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.nebula.fondo'; d.currentConfigGroup = ['Wallpaper', 'org.nebula.fondo', 'General']; d.writeConfig('Image', 'file://$I'); d.reloadConfig() })" >/dev/null ;;
+colocar) poner barra "$2"; poner dock "$3"; js "$COMUN if (dock && dock.location !== '$(lado "$3")') dock.location = '$(lado "$3")'; if (barra && barra.location !== '$(lado "$2")') barra.location = '$(lado "$2")'; if (barra) largo(barra, '$(conf anchoBarra video)'); if (dock) { dock.lengthMode = 'fit'; dock.alignment = 'center'; dock.offset = 0; dock.height = 46 }" ;;
+modo) [ "$2" = fijo ] && h=none || h=dodgewindows; js "$COMUN if (dock) dock.hiding = '$h'" ;;
+modobarra) [ "$2" = dinamico ] && h=dodgewindows || h=none; js "$COMUN if (barra) barra.hiding = '$h'" ;;
+ancho) js "$COMUN if (barra) largo(barra, '$2')" ;;
+*) sed -n '2,7p' "$0" ;;
+esac

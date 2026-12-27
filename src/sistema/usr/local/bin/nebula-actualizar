@@ -1,0 +1,10 @@
+#!/bin/bash
+# nebula-actualizar ahora | pausar | reanudar | estado : actualizaciones automáticas de Nébula (no pide contraseña)
+P=/var/lib/nebula-actualizar/pedidos
+case "$1" in
+ahora) touch $P/ahora ;;
+pausar) touch $P/pausa ;;
+reanudar) rm -f $P/pausa ;;
+estado) cat /var/lib/nebula-actualizar/estado.json 2>/dev/null; if [ -e $P/pausa ]; then printf '\n#pausa\n'; fi ;;
+*) sed -n 2p "$0" ;;
+esac

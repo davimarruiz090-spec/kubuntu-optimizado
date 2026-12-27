@@ -1,0 +1,5 @@
+[Icon Theme]
+Name=Nébula Cristal
+Comment=Puntero redondeado de cristal líquido
+Example=default
+Inherits=breeze_cursors

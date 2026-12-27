@@ -1,0 +1,10 @@
+[Unit]
+Description=Nébula: revisa cada poco si es buen momento para actualizar
+
+[Timer]
+OnBootSec=11min
+OnUnitInactiveSec=20min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

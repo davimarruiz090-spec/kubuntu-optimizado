@@ -1,0 +1,9 @@
+[Unit]
+Description=Nébula: deja listas en la memoria las apps de siempre
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/nebula/bin/nebula-precarga
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

@@ -1,0 +1,14 @@
+#!/bin/bash
+# nebula-reparto poner|quitar|estado : reparte trabajo del procesador. La memoria deja listas las apps al iniciar sesión (nebula-precarga);
+# la gráfica dibuja las barras de sonido y la página de música y graba la pantalla. taller/reparto/otro guarda siempre la versión que NO está puesta.
+N=~/.local/share/nebula; O=$N/taller/reparto/otro; U=~/.local/share/plasma/plasmoids/org.nebula.estado/contents/ui
+puesto() { grep -q ondas.qsb "$N/piezas/Ondas.qml"; }
+cambia() { for f in "$N/piezas/Ondas.qml" "$U/Musica.qml"; do b=$O/$(basename "$f"); cp "$b" "$f.nuevo" && cp "$f" "$b" && mv "$f.nuevo" "$f"; done; }
+case "$1" in
+ poner)  puesto || cambia; systemctl --user enable -q nebula-precarga.timer; kwriteconfig6 --file spectaclerc --group VideoSave --key preferredVideoFormat 2 ;;
+ quitar) puesto && cambia; systemctl --user disable -q nebula-precarga.timer; kwriteconfig6 --file spectaclerc --group VideoSave --key preferredVideoFormat --delete ;;
+ estado) ;;
+ *) sed -n '2,3s/^# //p' "$0"; exit 1 ;;
+esac
+puesto && a=gráfica || a=procesador; [ "$(kreadconfig6 --file spectaclerc --group VideoSave --key preferredVideoFormat)" = 2 ] && g="gráfica (MP4)" || g="procesador (WebM)"
+echo "barras y música: $a | grabaciones: $g | apps listas en memoria: $(systemctl --user is-enabled nebula-precarga.timer 2>/dev/null) (los cambios de dibujo se ven al volver a iniciar sesión)"

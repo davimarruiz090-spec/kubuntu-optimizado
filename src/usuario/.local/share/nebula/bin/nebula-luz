@@ -1,0 +1,5 @@
+#!/bin/bash
+# luz cálida: nebula-luz si|no|GRADOS (3400 fuerte, 4300 media, 5200 suave)
+w(){ kwriteconfig6 --notify --file kwinrc --group NightColor --key "$@"; }
+case "$1" in no) w Active --type bool false ;; *) t=${1/si/4300}; w NightTemperature "$t"; w Mode Constant; w Active --type bool true ;; esac
+sleep 0.7

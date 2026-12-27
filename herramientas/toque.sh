@@ -1,0 +1,3 @@
+#!/bin/bash
+# en tu sesion: quien recibiria un clic en cada punto de la barra de abajo (D = la barra)
+k=t$RANDOM; n=$(gdbus call --session -d org.kde.KWin -o /Scripting -m org.kde.kwin.Scripting.loadScript ${1:-/tmp/nebula-ensayo/clics.js} $k | grep -oE '[0-9]+' | head -1); gdbus call --session -d org.kde.KWin -o /Scripting/Script$n -m org.kde.kwin.Script.run >/dev/null; sleep .5; sudo journalctl -b --no-pager -o cat --since '-6s' | tac | sed '/NEBULATOQUE/q' | tac | grep -vE 'sudo|pam_unix'; gdbus call --session -d org.kde.KWin -o /Scripting -m org.kde.kwin.Scripting.unloadScript $k >/dev/null

@@ -1,0 +1,12 @@
+[Unit]
+Description=Nébula: retira la animación de encendido cuando ya está el escritorio
+After=plymouth-quit.service sddm.service
+ConditionKernelCommandLine=splash
+
+[Service]
+Type=oneshot
+# espera a que arranque el escritorio (20 s como mucho) y cierra la animación, pase lo que pase
+ExecStart=/bin/sh -c 'i=0; while [ $i -lt 40 ] && ! pgrep -x kwin_wayland >/dev/null; do sleep 0.5; i=$((i+1)); done; sleep 3; /usr/bin/plymouth quit --retain-splash || true'
+
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,2 @@
+const r=[]; for (const w of workspace.stackingOrder) if (w.dock) { const g=w.frameGeometry; let t=[]; for (const y of [g.y+10,g.y+g.height-2]) { let a=0; for (let x=Math.ceil(g.x);x<g.x+g.width;x+=3) { const v=workspace.windowAt({x:x+0.5,y:y+0.5},1); if (v&&v.length&&v[0].dock) a++ } t.push(Math.round(100*a/Math.ceil(g.width/3))) } r.push('barra '+[g.x,g.y,g.width,g.height].join(',')+' recibe clics en el '+t.join(' y ')+' %') }
+print('NEBULATOQUE\n'+r.join('\n'))

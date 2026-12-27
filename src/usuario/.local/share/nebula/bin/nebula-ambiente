@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Nébula: aplica un fondo y recolorea el sistema a juego.
+  nebula-ambiente IMAGEN        aplica esa imagen
+  nebula-ambiente --tic         aplica el valle que toca a esta hora, si el cambio automático está activo y hace falta
+  nebula-ambiente --auto si|no  activa o apaga el cambio automático
+  nebula-ambiente --galeria     lista de fondos en JSON"""
+import colorsys, glob, hashlib, json, os, re, shutil, subprocess, sys, datetime
+H = os.path.expanduser('~'); DAT = os.environ.get('XDG_DATA_HOME') or H + '/.local/share'; EST = os.environ.get('XDG_CONFIG_HOME', H + '/.config') + '/nebula-ambiente.json'; CACHE = os.environ.get('XDG_CACHE_HOME', H + '/.cache') + '/nebula'; PROPIOS = H + '/Pictures/Fondos'; os.makedirs(CACHE, exist_ok=True)
+VIVOS = {'luna-roja': 'El gato te sigue con la mirada', 'reloj-de-oro': 'Da la hora, y su luna es la de hoy', 'planeta': 'Gira despacio, con sus ciudades de noche', 'valle-noche': 'La aurora ondula sobre el lago', 'valle-atardecer': 'Agua, niebla y luciérnagas', 'valle-amanecer': 'La niebla cruza el lago', 'valle-dia': 'Agua, brisa y aves'}
+AMB = {'luna-roja': ('Luna roja', '#ff7d6a', '#160b10', 'red'), 'reloj-de-oro': ('Reloj de oro', '#f0bf68', '#0d0e15', 'yellow'), 'planeta': ('Planeta', '#6cc3ff', '#0a0f1c', 'blue'), 'valle-amanecer': ('Amanecer', '#ff9db5', '#1d1a2d', 'pink'), 'valle-dia': ('Mediodía', '#6fd98f', '#101d1f', 'green'), 'valle-atardecer': ('Atardecer', '#ff9763', '#1d1529', 'orange'), 'valle-noche': ('Aurora', '#5fe3c4', '#0d1625', 'teal'), 'atardecer-ondas': ('Ondas', '#ff8a5c', '#1c1428', 'orange'), 'grafito-naranja': ('Grafito', '#f07038', '#18191e', 'orange')}
+CARP = {'red': '#e25252', 'deeporange': '#eb6637', 'orange': '#ee923a', 'yellow': '#f9bd30', 'green': '#87b158', 'teal': '#16a085', 'cyan': '#00bcd4', 'blue': '#5294e2', 'indigo': '#5c6bc0', 'violet': '#7e57c2', 'magenta': '#ca71df', 'pink': '#f06292'}
+rgb = lambda s: tuple(int(s.lstrip('#')[i:i+2], 16)/255 for i in (0, 2, 4)); hx = lambda c: '#%02x%02x%02x' % tuple(round(max(0, min(1, v))*255) for v in c); cd = lambda c: ','.join(str(round(max(0, min(1, v))*255)) for v in c); mez = lambda a, b, t: tuple(x*(1-t)+y*t for x, y in zip(a, b))
+def lum(c): return sum(k*(v/12.92 if v <= .03928 else ((v+.055)/1.055)**2.4) for k, v in zip((.2126, .7152, .0722), c))
+def estado(): 
+    try: return json.load(open(EST))
+    except Exception: return {'auto': False, 'imagen': '', 'acento': '', 'carpeta': '', 'serie': 'B'}
+def guardar(e): json.dump(e, open(EST, 'w'), indent=1)
+def cor(*a): return subprocess.run(a, capture_output=True, text=True)
+def paleta(img):
+    """acento vivo y base oscura a partir de una imagen"""
+    from PIL import Image
+    m = Image.open(img).convert('RGB').resize((96, 54)); px = [tuple(v/255 for v in p) for p in (m.get_flattened_data() if hasattr(m, 'get_flattened_data') else m.getdata())]; cub = [[0, 0, 0, 0] for _ in range(24)]; osc = []
+    for p in px:
+        h, l, s = colorsys.rgb_to_hls(*p); w = (s**1.4)*max(0, 1-abs(l-.58)*1.9); k = cub[int(h*24) % 24]; k[0] += w; k[1] += p[0]*w; k[2] += p[1]*w; k[3] += p[2]*w; osc.append((l, p))
+    t = [cub[i][0] + .5*(cub[i-1][0]+cub[(i+1) % 24][0]) for i in range(24)]; b = cub[max(range(24), key=lambda i: t[i])]
+    if b[0] < 8: ac = (.55, .72, 1)
+    else: h, l, s = colorsys.rgb_to_hls(*(v/b[0] for v in b[1:])); ac = colorsys.hls_to_rgb(h, .70, max(.72, min(.95, s)))
+    osc.sort(); q = [p for _, p in osc[:len(osc)//3]]; h, l, s = colorsys.rgb_to_hls(*(sum(v)/len(q) for v in zip(*q)))
+    if s < .08: h = colorsys.rgb_to_hls(*ac)[0]
+    return hx(ac), hx(colorsys.hls_to_rgb(h, .105, min(.30, max(.14, s))))
+def carpeta(ac): h = colorsys.rgb_to_hls(*rgb(ac))[0]; return min(CARP, key=lambda c: min(abs(colorsys.rgb_to_hls(*rgb(CARP[c]))[0]-h), 1-abs(colorsys.rgb_to_hls(*rgb(CARP[c]))[0]-h)))
+def esquema(nom, ac, ba):
+    a, b = rgb(ac), rgb(ba); W = (1, 1, 1); tx = mez(W, b, .05); ten = mez(W, b, .40); vis = mez(b, (0, 0, 0), .22); cab = mez(b, (0, 0, 0), .10); bot = mez(b, W, .085); sel = a
+    while (1.05)/(lum(sel)+.05) < 4.6: sel = mez(sel, b, .08)
+    def sec(n, nor, alt, f=tx, i=ten): return f'[Colors:{n}]\nBackgroundAlternate={cd(alt)}\nBackgroundNormal={cd(nor)}\nDecorationFocus={cd(a)}\nDecorationHover={cd(a)}\nForegroundActive={cd(a)}\nForegroundInactive={cd(i)}\nForegroundLink={cd(mez(a, W, .15))}\nForegroundNegative=255,123,135\nForegroundNeutral=255,196,110\nForegroundNormal={cd(f)}\nForegroundPositive=142,227,165\nForegroundVisited=196,167,255\n\n'
+    s = '[ColorEffects:Disabled]\nColor=56,56,56\nColorAmount=0\nColorEffect=0\nContrastAmount=0.65\nContrastEffect=1\nIntensityAmount=0.1\nIntensityEffect=2\n\n[ColorEffects:Inactive]\nChangeSelectionColor=true\nColor=112,111,110\nColorAmount=0.025\nColorEffect=2\nContrastAmount=0.1\nContrastEffect=2\nEnable=false\nIntensityAmount=0\nIntensityEffect=0\n\n'
+    s += sec('Button', bot, mez(bot, a, .28)) + sec('Complementary', cab, vis) + sec('Header', cab, b) + sec('Header][Inactive', cab, b) + sec('Selection', sel, mez(sel, b, .3), W, mez(W, sel, .25)) + sec('Tooltip', cab, b) + sec('View', vis, mez(vis, W, .022)) + sec('Window', b, mez(b, W, .035))
+    s += f'[General]\nColorScheme={nom}\nName={nom}\nshadeSortColumn=true\n\n[KDE]\ncontrast=4\n\n[WM]\nactiveBackground={cd(cab)}\nactiveBlend={cd(tx)}\nactiveForeground={cd(tx)}\ninactiveBackground={cd(cab)}\ninactiveBlend={cd(ten)}\ninactiveForeground={cd(ten)}\n'
+    os.makedirs(DAT+'/color-schemes', exist_ok=True); open(f'{DAT}/color-schemes/{nom}.colors', 'w').write(s); return hx(cab), hx(tx), hx(ten)
+def iconos(col):
+    T = f'{DAT}/icons/Nebula-{col}'; P = '/usr/share/icons/Papirus'
+    if os.path.exists(T+'/index.theme'): return f'Nebula-{col}'
+    ds, idx = [], ''
+    for s in ('32x32', '48x48', '64x64'):
+        src, dst = f'{P}/{s}/places', f'{T}/{s}/places'; os.makedirs(dst, exist_ok=True); os.makedirs(f'{T}/{s}/apps', exist_ok=True); L = set(os.listdir(src)); z = s[:2]
+        for f in L:
+            r = os.path.basename(os.path.realpath(f'{src}/{f}'))
+            if re.match(r'(folder|user)-blue', r) and 'blue' not in f and (f.startswith('folder') or f in ('user-home.svg', 'inode-directory.svg')):
+                o = r.replace('-blue', '-'+col, 1)
+                if o in L and not os.path.lexists(f'{dst}/{f}'): os.symlink(f'{src}/{o}', f'{dst}/{f}')
+        for n in ('org.kde.dolphin', 'system-file-manager'):
+            if not os.path.lexists(f'{T}/{s}/apps/{n}.svg'): os.symlink(f'{src}/folder-{col}.svg', f'{T}/{s}/apps/{n}.svg')
+        for c, k in (('places', 'Places'), ('apps', 'Applications')): ds.append(f'{s}/{c}'); idx += f'\n[{s}/{c}]\nContext={k}\nSize={z}\n' + ('Type=Scalable\nMinSize=64\nMaxSize=512\n' if z == '64' else 'Type=Fixed\n')
+    open(T+'/index.theme', 'w').write(f'[Icon Theme]\nName=Nebula {col}\nComment=Papirus con carpetas a juego\nInherits=Papirus-Dark,Papirus,breeze-dark,hicolor\nExample=folder\nFollowsColorScheme=true\nDirectories=' + ','.join(ds) + '\n' + idx); return f'Nebula-{col}'
+def marco(nom, cab, ln, tx, ten):
+    """decoración de ventana: esquinas redondas y sombra suave"""
+    base = H + '/.local/share/nebula/marco'; T = f'{DAT}/aurorae/themes/{nom}'; shutil.rmtree(T, ignore_errors=True); shutil.copytree(base, T)
+    for f in os.listdir(T):
+        t = open(f'{T}/{f}').read()
+        for k, v in (('@CAB@', cab), ('@LIN@', ln), ('@TXT@', cd(rgb(tx))), ('@TEN@', cd(rgb(ten))), ('@NOM@', nom)): t = t.replace(k, v)
+        open(f'{T}/{f}', 'w').write(t)
+    if os.path.exists(f'{T}/rc'): os.rename(f'{T}/rc', f'{T}/{nom}rc')
+def fondo(img):
+    """pone la imagen en el fondo vivo de Nébula"""
+    u = json.dumps('file://' + img); cor('qdbus6', 'org.kde.plasmashell', '/PlasmaShell', 'org.kde.PlasmaShell.evaluateScript', "desktops().forEach(function (d) { d.wallpaperPlugin = 'org.nebula.fondo'; d.currentConfigGroup = ['Wallpaper', 'org.nebula.fondo', 'General']; d.writeConfig('Image', " + u + "); d.reloadConfig() })")
+def aplicar(img):
+    e = estado(); img = os.path.abspath(img); cl = os.path.splitext(os.path.basename(img))[0]
+    if cl in AMB: _, ac, ba, ca = AMB[cl]
+    else: ac, ba = paleta(img); ca = carpeta(ac)
+    s = 'B' if cor('kreadconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', 'ColorScheme').stdout.strip() == 'NebulaA' else 'A'   # siempre el que NO está puesto: KDE ignora volver a aplicar el mismo
+    nom = 'Nebula' + s; cab, tx, ten = esquema(nom, ac, ba); fondo(img)
+    for k in ('AccentColor', 'LastUsedCustomAccentColor'): cor('kwriteconfig6', '--file', 'kdeglobals', '--group', 'General', '--key', k, '--delete')
+    if os.path.isdir(H+'/.local/share/nebula/marco'): marco(nom, cab, hx(mez(rgb(ba), rgb(ac), .34)), tx, ten); cor('kwriteconfig6', '--file', 'kwinrc', '--group', 'org.kde.kdecoration2', '--key', 'theme', '__aurorae__svg__'+nom)
+    r = cor('plasma-apply-colorscheme', nom); cor('qdbus6', 'org.kde.KWin', '/KWin', 'reconfigure')
+    ic = iconos(ca)
+    if cor('kreadconfig6', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme').stdout.strip() != ic: cor((glob.glob('/usr/lib/*/libexec/plasma-changeicons') + ['plasma-changeicons'])[0], ic)
+    for k in ('Image', 'PreviewImage'): cor('kwriteconfig6', '--file', 'kscreenlockerrc', '--group', 'Greeter', '--group', 'Wallpaper', '--group', 'org.kde.image', '--group', 'General', '--key', k, 'file://'+img)
+    e.update(imagen=img, acento=ac, base=ba, carpeta=ca, serie=s); guardar(e); print(json.dumps(e)); return r
+def delahora(): h = datetime.datetime.now(); h = h.hour + h.minute/60; return PROPIOS + '/Nebula/valle-' + ('noche' if h < 5 or h >= 18.5 else 'amanecer' if h < 8 else 'dia' if h < 16 else 'atardecer') + '.png'
+def galeria():
+    from PIL import Image
+    e = estado(); idx = CACHE + '/indice.json'; os.makedirs(CACHE+'/mini', exist_ok=True)
+    try: I = json.load(open(idx))
+    except Exception: I = {}
+    out = []; cambio = False; L = [(f, 'propio') for n in ('luna-roja', 'planeta', 'reloj-de-oro', 'valle-noche', 'valle-atardecer', 'valle-amanecer', 'valle-dia') for f in glob.glob(f'{PROPIOS}/Nebula/{n}.png')]; L += [(f, 'propio') for f in sorted(glob.glob(PROPIOS+'/Nebula/*')) if (f, 'propio') not in L] + [(f, 'tuyo') for f in sorted(glob.glob(PROPIOS+'/*.*'))]
+    for d in sorted(glob.glob('/usr/share/wallpapers/*/contents')):
+        im = [f for f in glob.glob(d+'/images/*') if re.search(r'\.(png|jpe?g|webp|jxl)$', f)]
+        if im: v = lambda f: (lambda m: abs(int(m[1])-1920)+abs(int(m[2])-1080) if m else 9e9)(re.search(r'(\d+)x(\d+)', os.path.basename(f))); L.append((min(im, key=v), 'kde'))
+    for f, g in L:
+        if not re.search(r'\.(png|jpe?g|webp)$', f, re.I): continue
+        k = hashlib.md5(f'{f}{os.path.getmtime(f)}'.encode()).hexdigest()[:16]; m = f'{CACHE}/mini/{k}.jpg'
+        if k not in I or not os.path.exists(m):
+            try:
+                sh = glob.glob(os.path.dirname(os.path.dirname(f)) + '/screenshot.*') if g == 'kde' else []; q = Image.open(sh[0] if sh else f); q.draft('RGB', (480, 270)); q = q.convert('RGB'); w, h = q.size; c = min(w/16, h/9); q = q.crop((int((w-c*16)/2), int((h-c*9)/2), int((w+c*16)/2), int((h+c*9)/2))).resize((480, 270), Image.LANCZOS); q.save(m, quality=88); cl = os.path.splitext(os.path.basename(f))[0]
+                n = AMB[cl][0] if cl in AMB else re.sub(r'([a-z])([A-Z])', r'\1 \2', f.split('/')[4] if g == 'kde' else cl.replace('-', ' ').replace('_', ' ').capitalize()); I[k] = {'nombre': n, 'acento': AMB[cl][1] if cl in AMB else paleta(m)[0]}; cambio = True
+            except Exception as x: continue
+        out.append(dict(I[k], ruta=f, mini='file://'+m, grupo=g, actual=(f == e.get('imagen')), vivo=VIVOS.get(os.path.splitext(os.path.basename(f))[0], '') if g == 'propio' else ''))
+    if cambio: json.dump(I, open(idx, 'w'))
+    print(json.dumps({'auto': e.get('auto', False), 'fondos': out}))
+a = sys.argv[1:] or ['--help']
+if a[0] == '--galeria': galeria()
+elif a[0] == '--auto': e = estado(); e['auto'] = a[1] == 'si'; guardar(e); (aplicar(delahora()) if e['auto'] and e.get('imagen') != delahora() else None)
+elif a[0] == '--tic': e = estado(); (aplicar(delahora()) if e.get('auto') and e.get('imagen') != delahora() else None)
+elif a[0].startswith('--'): print(__doc__)
+else:
+    e = estado(); e['auto'] = False; guardar(e); aplicar(a[0].replace('file://', ''))

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Animación de encendido «Kubuntu» en blanco y negro.
+#   nebula-arranque estado     dice si está puesta
+#   nebula-arranque poner      cambia un bloque del menú de la USB para que cargue la animación (nebula.img, en la zona de guardado)
+#   nebula-arranque quitar     devuelve ese bloque a como estaba
+# Si nebula.img faltara, el menú arranca con la animación de siempre.
+B=~/.local/share/nebula/taller/deshacer-arranque; A=~/.local/share/nebula/arte/arranque; D=$(findmnt -no SOURCE /cdrom); N=1585
+lee() { sudo -n dd if="$D" bs=2048 skip=$N count=1 iflag=direct status=none; }
+escribe() { [ "$(stat -c %s "$1")" = 2048 ] && [ "$(blkid -o value -s TYPE "$D")" = iso9660 ] && lee | head -c 12 | grep -q '^set timeout' || { echo "No es el sitio esperado: no toco nada"; exit 1; }
+    sudo -n dd if="$1" of="$D" bs=2048 seek=$N count=1 oflag=direct conv=notrunc status=none; sync; lee | cmp - "$1" && echo "escrito y comprobado"; }
+case "$1" in
+estado) lee | cmp -s - $A/bloque-nuevo.bin && echo puesta || { lee | cmp -s - $B/menu-antes.bin && echo "sin poner" || echo "distinto de lo esperado"; } ;;
+poner) escribe $A/bloque-nuevo.bin ;;
+quitar) escribe $B/menu-antes.bin ;;
+*) sed -n '2,7p' "$0" ;;
+esac

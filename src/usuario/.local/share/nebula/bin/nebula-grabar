@@ -1,0 +1,12 @@
+#!/bin/bash
+# Graba la pantalla con Spectacle (KDE): nebula-grabar region|ventana | estado | parar
+suyos() { busctl --user list --no-legend 2>/dev/null | awk '$3 == "spectacle" && $1 ~ /^:/ {print $1}'; }
+iconos() { busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems 2>/dev/null; }
+case "$1" in
+estado)  # grabando: tiene su icono rojo en la bandeja; abierto: eligiendo zona o viendo el resultado; cerrado
+  l=$(suyos); [ -z "$l" ] && { echo cerrado; exit; }; r=$(iconos); for n in $l; do case "$r" in *"$n/"*|*"$n\""*) echo grabando; exit ;; esac; done; echo abierto ;;
+parar)   # Spectacle solo termina desde ese icono: se lo pulsamos
+  for n in $(suyos); do busctl --user call "$n" /StatusNotifierItem org.kde.StatusNotifierItem Activate ii 0 0 >/dev/null 2>&1; done; true ;;
+ventana) exec spectacle -R w ;;
+*) exec spectacle -R r ;;
+esac

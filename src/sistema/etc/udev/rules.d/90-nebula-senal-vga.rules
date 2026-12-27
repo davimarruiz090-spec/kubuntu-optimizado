@@ -1,0 +1,5 @@
+# Senal correcta del monitor VGA desde el encendido (animacion de arranque, carga del escritorio y apagado).
+# La explicacion y el seguro estan en /usr/local/lib/nebula/senal-vga
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="drm", ATTR{[dmi/id]product_version}=="ThinkCentre M73", TEST=="/usr/lib/firmware/edid/nebula-vga.bin", ATTR{parameters/edid_firmware}="VGA-1:edid/nebula-vga.bin"
+ACTION=="add", SUBSYSTEM=="drm", KERNEL=="card[0-9]*-VGA-1", RUN+="/usr/local/lib/nebula/senal-vga"
+ACTION=="change", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ENV{HOTPLUG}=="1", RUN+="/usr/local/lib/nebula/senal-vga"

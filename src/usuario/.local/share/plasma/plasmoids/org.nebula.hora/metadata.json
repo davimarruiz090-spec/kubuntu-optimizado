@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.nebula.hora","Name":"Reloj con avisos","Description":"Hora, avisos y capturas de pantalla","Icon":"preferences-system-time","Category":"Date and Time","License":"MIT","Version":"2.0","Authors":[{"Name":"Nebula"}]},"X-Plasma-API-Minimum-Version":"6.0"}

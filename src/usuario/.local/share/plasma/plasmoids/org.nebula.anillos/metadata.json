@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.nebula.anillos","Name":"Anillos de rendimiento","Description":"Procesador, memoria, gráfica y temperatura","Icon":"utilities-system-monitor","Category":"System Information","License":"MIT","Version":"2.0","Authors":[{"Name":"Nebula"}]},"X-Plasma-API-Minimum-Version":"6.0"}

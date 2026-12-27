@@ -1,0 +1,8 @@
+[Unit]
+Description=Nébula: preparar la memoria poco después de iniciar sesión
+
+[Timer]
+OnStartupSec=40
+
+[Install]
+WantedBy=timers.target
